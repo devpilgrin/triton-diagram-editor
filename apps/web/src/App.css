@@ -1,0 +1,503 @@
+.triton-app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  background: #10141c;
+  color: #e6e9ef;
+}
+
+.triton-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #161b26;
+  border-bottom: 1px solid #262d3d;
+  flex-shrink: 0;
+}
+
+.triton-brand {
+  font-size: 18px;
+  margin-right: 6px;
+}
+
+.triton-toolbar-divider {
+  width: 1px;
+  align-self: stretch;
+  background: #262d3d;
+  margin: 0 2px;
+}
+
+.triton-icon-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #1e2534;
+  border: 1px solid #313a4d;
+  border-radius: 6px;
+  padding: 0 6px 0 8px;
+  height: 30px;
+}
+
+.triton-icon-control span {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.triton-icon-control select {
+  background: transparent;
+  color: #e6e9ef;
+  border: none;
+  font-size: 12px;
+  padding: 4px 2px;
+  max-width: 92px;
+}
+
+.triton-icon-control select:focus {
+  outline: none;
+}
+
+/* Native <option> popups are drawn by the OS/browser, not our layout — without
+   explicit colors here they fall back to a light system default, which then
+   renders our inherited light text on a light background instead. */
+select {
+  color-scheme: dark;
+}
+
+select option {
+  background: #1e2534;
+  color: #e6e9ef;
+}
+
+.triton-icon-control-highlight {
+  border-color: #ffb020;
+}
+
+.triton-icon-button {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1e2534;
+  border: 1px solid #313a4d;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+  padding: 0;
+}
+
+.triton-icon-button:hover {
+  background: #2c3648;
+}
+
+.triton-icon-button-active {
+  background: #2f7dd1;
+  border-color: #2f7dd1;
+}
+
+.triton-icon-button-active:hover {
+  background: #4d9de0;
+}
+
+.triton-color-input {
+  width: 74px;
+  height: 30px;
+  background: #1e2534;
+  color: #e6e9ef;
+  border: 1px solid #ffb020;
+  border-radius: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.triton-control {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  color: #9aa4b2;
+  gap: 4px;
+}
+
+.triton-control select {
+  background: #1e2534;
+  color: #e6e9ef;
+  border: 1px solid #313a4d;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.triton-control-highlight {
+  color: #ffb020;
+}
+
+.triton-control-highlight select {
+  border-color: #ffb020;
+}
+
+.triton-button {
+  align-self: flex-end;
+  background: #2f7dd1;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.triton-button:hover {
+  background: #4d9de0;
+}
+
+.triton-button-secondary {
+  background: #232b3c;
+  border: 1px solid #313a4d;
+}
+
+.triton-button-secondary:hover {
+  background: #2c3648;
+}
+
+.triton-toolbar-spacer {
+  flex: 1;
+}
+
+.triton-workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  min-height: 0;
+}
+
+.triton-workspace-ai-open {
+  grid-template-columns: 380px 1fr 340px;
+}
+
+.triton-code-panel {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #262d3d;
+  min-height: 0;
+}
+
+.triton-examples-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid #262d3d;
+  flex-shrink: 0;
+}
+
+.triton-button-small {
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+.triton-panel-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9aa4b2;
+  padding: 10px 12px;
+  border-bottom: 1px solid #262d3d;
+  flex-shrink: 0;
+}
+
+.triton-codemirror {
+  flex: 1;
+  overflow: auto;
+  font-size: 13px;
+}
+
+.triton-canvas {
+  position: relative;
+  background: var(--triton-canvas-bg, #0b1220);
+}
+
+.triton-node {
+  position: relative;
+  background: var(--triton-node-bg, #132436);
+  border: 1.5px solid var(--triton-node-border, #2f7dd1);
+  color: var(--triton-node-text, #e6f1ff);
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  font-size: 13px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.triton-node-diamond {
+  background: transparent;
+  border: none;
+}
+
+.triton-diamond-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.triton-diamond-shape {
+  fill: var(--triton-node-bg, #132436);
+  stroke: var(--triton-node-border, #2f7dd1);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.triton-node-diamond.triton-node-selected {
+  border: none !important;
+}
+
+.triton-node-diamond.triton-node-selected .triton-diamond-shape {
+  stroke: #ffb020;
+  stroke-width: 3;
+}
+
+.triton-node-selected {
+  border-width: 2.5px !important;
+  border-color: #ffb020 !important;
+  box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.25);
+}
+
+.triton-node-pin {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 2;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--triton-node-border, #2f7dd1);
+}
+
+.triton-node-label {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.triton-node-input {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: inherit;
+  font-size: 13px;
+  text-align: center;
+}
+
+.triton-ai-panel {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid #262d3d;
+  background: #161b26;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.triton-ai-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.triton-ai-close {
+  background: none;
+  border: none;
+  color: #9aa4b2;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0;
+}
+
+.triton-ai-close:hover {
+  color: #e6e9ef;
+}
+
+.triton-ai-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+}
+
+.triton-ai-field input,
+.triton-ai-field select,
+.triton-ai-field textarea {
+  background: #1e2534;
+  color: #e6e9ef;
+  border: 1px solid #313a4d;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.triton-ai-prompt textarea {
+  resize: vertical;
+}
+
+.react-flow__handle {
+  width: 15px;
+  height: 15px;
+  border-width: 3px;
+}
+
+.triton-handle {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  background: var(--triton-accent, #2f7dd1) !important;
+}
+
+.triton-node:hover .triton-handle,
+.triton-node-selected .triton-handle {
+  opacity: 1;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: #ffb020 !important;
+  stroke-width: 2.5px !important;
+}
+
+.triton-edge-label {
+  position: absolute;
+  padding: 1px 6px;
+  border-radius: 4px;
+  pointer-events: all;
+  white-space: nowrap;
+  cursor: text;
+  font-size: 12px;
+  min-width: 8px;
+  min-height: 8px;
+  text-align: center;
+}
+
+.triton-edge-label-empty {
+  opacity: 0.35;
+}
+
+.triton-edge-label:hover {
+  opacity: 1 !important;
+  background: rgba(45, 55, 75, 0.9) !important;
+}
+
+.triton-edge-label-input {
+  position: absolute;
+  pointer-events: all;
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid #ffb020;
+  background: #1e2534;
+  color: #e6e9ef;
+  text-align: center;
+  min-width: 40px;
+}
+
+.triton-ai-error {
+  background: #3a1c1c;
+  border: 1px solid #7a3030;
+  color: #f4b8b8;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.triton-ai-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.triton-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 9, 15, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.triton-modal {
+  background: #161b26;
+  border: 1px solid #313a4d;
+  border-radius: 10px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.triton-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid #262d3d;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.triton-modal-body {
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.triton-docs section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.triton-docs h3 {
+  margin: 0;
+  font-size: 13px;
+  color: #ffb020;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.triton-docs pre {
+  background: #0f1420;
+  border: 1px solid #262d3d;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.triton-docs p,
+.triton-docs ul {
+  margin: 0;
+  font-size: 13px;
+  color: #c3cad6;
+  line-height: 1.5;
+}
+
+.triton-docs ul {
+  padding-left: 18px;
+}

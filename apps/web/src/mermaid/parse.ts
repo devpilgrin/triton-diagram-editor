@@ -1,0 +1,205 @@
+import type {
+  Direction,
+  DiagramModel,
+  DiagramNode,
+  DiagramEdge,
+  NodeShape,
+  NodePin,
+  EdgeLineStyle,
+  EdgeArrowDirection,
+} from "../types";
+import { matchNodeRef } from "./shapes";
+
+const HEADER_RE = /^\s*(flowchart|graph)\s+(TB|TD|BT|LR|RL)\s*;?\s*$/i;
+
+function normalizeDirection(raw: string): Direction {
+  const upper = raw.toUpperCase();
+  return upper === "TD" ? "TB" : (upper as Direction);
+}
+
+interface ArrowMatch {
+  label?: string;
+  direction: EdgeArrowDirection;
+  lineStyle?: EdgeLineStyle;
+  rest: string;
+}
+
+// Unified arrow: optional "<" (arrowhead at source), a dash, an inline label
+// made of anything but dashes, another dash, optional ">" (arrowhead at
+// target). Covers "-->", "<--", "<-->", "-Label->", "<-Label->", "<-Label-".
+const ARROW_RE = /^(<)?-([^-]*)-(>)?/;
+
+function matchArrow(text: string): ArrowMatch | null {
+  const s = text.trimStart();
+  const leadingWs = text.length - s.length;
+
+  if (s.startsWith("-.->")) {
+    return { rest: text.slice(leadingWs + 4), direction: "forward", lineStyle: "dashed" };
+  }
+  if (s.startsWith("==>")) {
+    return { rest: text.slice(leadingWs + 3), direction: "forward" };
+  }
+
+  const spacedLabel = /^--\s+(.+?)\s+-->/.exec(s);
+  if (spacedLabel) {
+    return {
+      label: spacedLabel[1],
+      direction: "forward",
+      rest: text.slice(leadingWs + spacedLabel[0].length),
+    };
+  }
+
+  const m = ARROW_RE.exec(s);
+  if (!m) return null;
+  const [full, backHead, rawLabel, fwdHead] = m;
+  const label = rawLabel.trim() || undefined;
+  const direction: EdgeArrowDirection = backHead && fwdHead ? "both" : backHead ? "backward" : "forward";
+  return { label, direction, rest: text.slice(leadingWs + full.length) };
+}
+
+function matchPipeLabel(text: string): { label: string; rest: string } | null {
+  const m = /^\s*\|([^|]*)\|/.exec(text);
+  if (!m) return null;
+  return { label: m[1].trim(), rest: text.slice(m[0].length) };
+}
+
+/** A dash/dot-only bracket ("[-]", "[--]", "[-.-]") is a line style; anything
+ * else ("[Red]", "[#ff0000]") is a color. Any number may follow, in any order. */
+function matchTrailingBrackets(
+  text: string,
+): { color?: string; lineStyle?: EdgeLineStyle; rest: string } {
+  let rest = text;
+  let color: string | undefined;
+  let lineStyle: EdgeLineStyle | undefined;
+
+  for (;;) {
+    const m = /^\s*\[([^\]]*)\]/.exec(rest);
+    if (!m) break;
+    const content = m[1].trim();
+    if (/^[-.]+$/.test(content)) {
+      lineStyle = content.includes(".") ? "dashdot" : content.length > 1 ? "dashed" : "solid";
+    } else if (content) {
+      color = content;
+    }
+    rest = rest.slice(m[0].length);
+  }
+  return { color, lineStyle, rest };
+}
+
+/** Standalone node declarations only ("A[Label] [red] [pin=120,340]") — a
+ * bare word/hex bracket is a color, "pin=x,y" fixes its canvas position so
+ * layout passes stop moving it (see elkLayout.ts). Kept separate from edge
+ * trailing brackets so "A[Label] --> B[Label2] [red]" unambiguously colors
+ * the edge, not node B. */
+function matchNodeDeclBrackets(text: string): { color?: string; pin?: NodePin; rest: string } {
+  let rest = text;
+  let color: string | undefined;
+  let pin: NodePin | undefined;
+
+  for (;;) {
+    const m = /^\s*\[([^\]]*)\]/.exec(rest);
+    if (!m) break;
+    const content = m[1].trim();
+    const pinMatch = /^pin\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/i.exec(content);
+    if (pinMatch) {
+      pin = { x: Number(pinMatch[1]), y: Number(pinMatch[2]) };
+    } else if (content) {
+      color = content;
+    }
+    rest = rest.slice(m[0].length);
+  }
+  return { color, pin, rest };
+}
+
+export function parseFlowchart(source: string): DiagramModel {
+  const lines = source.split("\n");
+  let direction: Direction = "TB";
+  const nodeOrder: string[] = [];
+  const nodes = new Map<string, DiagramNode>();
+  const edges: DiagramEdge[] = [];
+  let edgeCounter = 0;
+
+  const upsertNode = (
+    id: string,
+    shape?: NodeShape,
+    label?: string,
+    color?: string,
+    pin?: NodePin,
+  ) => {
+    const existing = nodes.get(id);
+    if (existing) {
+      if (shape) existing.shape = shape;
+      if (label !== undefined) existing.label = label;
+      if (color !== undefined) existing.color = color;
+      if (pin !== undefined) existing.pin = pin;
+      return;
+    }
+    nodeOrder.push(id);
+    nodes.set(id, { id, shape: shape ?? "rect", label: label ?? id, color, pin });
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/%%.*$/, "").trim();
+    if (!line) continue;
+
+    if (HEADER_RE.test(line)) {
+      const m = HEADER_RE.exec(line)!;
+      direction = normalizeDirection(m[2]);
+      continue;
+    }
+
+    let current = matchNodeRef(line);
+    if (!current) continue;
+
+    // A line may chain multiple arrows, e.g. "A --> B --> C". Walk the chain,
+    // registering one edge per hop, so nothing after the first "-->" is dropped.
+    let matchedAnyEdge = false;
+    for (;;) {
+      const arrow = matchArrow(current.rest);
+      if (!arrow) break;
+
+      let label = arrow.label;
+      let rest = arrow.rest;
+      if (label === undefined) {
+        const pipe = matchPipeLabel(rest);
+        if (pipe) {
+          label = pipe.label;
+          rest = pipe.rest;
+        }
+      }
+
+      const next = matchNodeRef(rest);
+      if (!next) break;
+
+      const trailing = matchTrailingBrackets(next.rest);
+
+      upsertNode(current.id, current.shape, current.label);
+      upsertNode(next.id, next.shape, next.label);
+      edges.push({
+        id: `e${edgeCounter++}-${current.id}-${next.id}`,
+        source: current.id,
+        target: next.id,
+        label,
+        direction: arrow.direction === "forward" ? undefined : arrow.direction,
+        lineStyle: trailing.lineStyle ?? arrow.lineStyle,
+        color: trailing.color,
+      });
+      matchedAnyEdge = true;
+      current = { ...next, rest: trailing.rest };
+    }
+
+    if (!matchedAnyEdge) {
+      const decl = matchNodeDeclBrackets(current.rest);
+      if (decl.rest.trim() === "") {
+        // standalone node declaration, e.g. `A[Start] [red] [pin=120,340]`
+        upsertNode(current.id, current.shape, current.label, decl.color, decl.pin);
+      }
+    }
+  }
+
+  return {
+    direction,
+    nodes: nodeOrder.map((id) => nodes.get(id)!),
+    edges,
+  };
+}
