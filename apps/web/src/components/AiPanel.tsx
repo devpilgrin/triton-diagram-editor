@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useAiStore } from "../store/useAiStore";
+import { useT } from "../i18n/useT";
 import { AiSettingsModal } from "./AiSettingsModal";
 
 export function AiPanel() {
+  const t = useT();
   const panelOpen = useAiStore((s) => s.panelOpen);
   const prompt = useAiStore((s) => s.prompt);
   const isGenerating = useAiStore((s) => s.isGenerating);
@@ -19,16 +21,16 @@ export function AiPanel() {
   return (
     <aside className="triton-ai-panel">
       <div className="triton-panel-title triton-ai-panel-header">
-        AI-агент
+        {t("aiAgentHeading")}
         <div className="triton-ai-panel-actions">
           <button
             className="triton-icon-button"
             onClick={() => setSettingsOpen(true)}
-            title="Настройки AI-агента"
+            title={t("aiSettingsTitle")}
           >
             ⚙️
           </button>
-          <button className="triton-ai-close" onClick={() => setPanelOpen(false)} title="Закрыть">
+          <button className="triton-ai-close" onClick={() => setPanelOpen(false)} title={t("closeTitle")}>
             ✕
           </button>
         </div>
@@ -36,11 +38,11 @@ export function AiPanel() {
 
       <div className="triton-ai-body">
         <label className="triton-control triton-ai-field triton-ai-prompt">
-          Опишите диаграмму
+          {t("describeLabel")}
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Например: процесс оформления заказа в интернет-магазине"
+            placeholder={t("describePlaceholder")}
             rows={6}
           />
         </label>
@@ -50,7 +52,7 @@ export function AiPanel() {
           onClick={() => generate()}
           disabled={isGenerating || !prompt.trim()}
         >
-          {isGenerating ? "Генерирую…" : "Сгенерировать диаграмму"}
+          {isGenerating ? t("generatingButton") : t("generateButton")}
         </button>
 
         {error && <div className="triton-ai-error">{error}</div>}

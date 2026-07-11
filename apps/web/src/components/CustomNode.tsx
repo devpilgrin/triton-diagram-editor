@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import type { NodeShape } from "../types";
 import { useDiagramStore } from "../store/useDiagramStore";
+import { useT } from "../i18n/useT";
 
 const SHAPE_STYLE: Record<Exclude<NodeShape, "diamond">, React.CSSProperties> = {
   rect: { borderRadius: 6 },
@@ -39,6 +40,7 @@ export interface TritonNodeData extends Record<string, unknown> {
 }
 
 export function CustomNode({ id, data, selected }: NodeProps) {
+  const t = useT();
   const { label, shape, color, pinned } = data as TritonNodeData;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(label);
@@ -72,7 +74,7 @@ export function CustomNode({ id, data, selected }: NodeProps) {
       {pinned && (
         <span
           className="triton-node-pin"
-          title="Позиция закреплена"
+          title={t("pinnedTitle")}
           style={{ background: color || "var(--triton-node-border)" }}
         />
       )}

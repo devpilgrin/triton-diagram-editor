@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useT } from "../i18n/useT";
 
 interface ModalProps {
   title: string;
@@ -9,6 +10,8 @@ interface ModalProps {
 }
 
 export function Modal({ title, onClose, children, width = 420 }: ModalProps) {
+  const t = useT();
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -26,7 +29,7 @@ export function Modal({ title, onClose, children, width = 420 }: ModalProps) {
       >
         <div className="triton-modal-header">
           <span>{title}</span>
-          <button className="triton-ai-close" onClick={onClose} title="Закрыть">
+          <button className="triton-ai-close" onClick={onClose} title={t("closeTitle")}>
             ✕
           </button>
         </div>

@@ -9,6 +9,7 @@ import type {
   EdgeArrowDirection,
 } from "../types";
 import { matchNodeRef } from "./shapes";
+import { resolveColorName, resolveLineStyleWord } from "./keywords";
 
 const HEADER_RE = /^\s*(flowchart|graph)\s+(TB|TD|BT|LR|RL)\s*;?\s*$/i;
 
@@ -63,8 +64,11 @@ function matchPipeLabel(text: string): { label: string; rest: string } | null {
   return { label: m[1].trim(), rest: text.slice(m[0].length) };
 }
 
-/** A dash/dot-only bracket ("[-]", "[--]", "[-.-]") is a line style; anything
- * else ("[Red]", "[#ff0000]") is a color. Any number may follow, in any order. */
+/** A dash/dot-only bracket ("[-]", "[--]", "[-.-]") or a line-style word in
+ * Russian or English ("[dashed]", "[прерывистая]") sets line style; anything
+ * else ("[Red]", "[красный]", "[#ff0000]") is a color, with Russian color
+ * words resolved to their CSS name. Any number of brackets may follow, in
+ * any order. */
 function matchTrailingBrackets(
   text: string,
 ): { color?: string; lineStyle?: EdgeLineStyle; rest: string } {
@@ -78,8 +82,13 @@ function matchTrailingBrackets(
     const content = m[1].trim();
     if (/^[-.]+$/.test(content)) {
       lineStyle = content.includes(".") ? "dashdot" : content.length > 1 ? "dashed" : "solid";
-    } else if (content) {
-      color = content;
+    } else {
+      const styleWord = resolveLineStyleWord(content);
+      if (styleWord) {
+        lineStyle = styleWord;
+      } else if (content) {
+        color = resolveColorName(content);
+      }
     }
     rest = rest.slice(m[0].length);
   }
@@ -104,7 +113,7 @@ function matchNodeDeclBrackets(text: string): { color?: string; pin?: NodePin; r
     if (pinMatch) {
       pin = { x: Number(pinMatch[1]), y: Number(pinMatch[2]) };
     } else if (content) {
-      color = content;
+      color = resolveColorName(content);
     }
     rest = rest.slice(m[0].length);
   }
@@ -151,9 +160,19 @@ export function parseFlowchart(source: string): DiagramModel {
     let current = matchNodeRef(line);
     if (!current) continue;
 
+    // Brackets right after the *first* node on a line, before any arrow has
+    // been seen, are unambiguous — no edge token exists yet at this position
+    // — so they're always this node's own color/pin, e.g. "A[Start] [red] --> B".
+    // (Brackets after later nodes in a chain stay edge-trailing brackets,
+    // handled below via matchTrailingBrackets, so "A --> B [red]" keeps
+    // coloring the edge rather than node B — see matchNodeDeclBrackets' doc.)
+    const leadingDecl = matchNodeDeclBrackets(current.rest);
+    current = { ...current, rest: leadingDecl.rest };
+
     // A line may chain multiple arrows, e.g. "A --> B --> C". Walk the chain,
     // registering one edge per hop, so nothing after the first "-->" is dropped.
     let matchedAnyEdge = false;
+    let isFirstHop = true;
     for (;;) {
       const arrow = matchArrow(current.rest);
       if (!arrow) break;
@@ -173,7 +192,15 @@ export function parseFlowchart(source: string): DiagramModel {
 
       const trailing = matchTrailingBrackets(next.rest);
 
-      upsertNode(current.id, current.shape, current.label);
+      // leadingDecl belongs only to the very first node of the line — later
+      // hops must not inherit its color/pin as `current` advances down the chain.
+      upsertNode(
+        current.id,
+        current.shape,
+        current.label,
+        isFirstHop ? leadingDecl.color : undefined,
+        isFirstHop ? leadingDecl.pin : undefined,
+      );
       upsertNode(next.id, next.shape, next.label);
       edges.push({
         id: `e${edgeCounter++}-${current.id}-${next.id}`,
@@ -185,15 +212,13 @@ export function parseFlowchart(source: string): DiagramModel {
         color: trailing.color,
       });
       matchedAnyEdge = true;
+      isFirstHop = false;
       current = { ...next, rest: trailing.rest };
     }
 
-    if (!matchedAnyEdge) {
-      const decl = matchNodeDeclBrackets(current.rest);
-      if (decl.rest.trim() === "") {
-        // standalone node declaration, e.g. `A[Start] [red] [pin=120,340]`
-        upsertNode(current.id, current.shape, current.label, decl.color, decl.pin);
-      }
+    if (!matchedAnyEdge && current.rest.trim() === "") {
+      // standalone node declaration, e.g. `A[Start] [red] [pin=120,340]`
+      upsertNode(current.id, current.shape, current.label, leadingDecl.color, leadingDecl.pin);
     }
   }
 

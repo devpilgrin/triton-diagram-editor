@@ -1,44 +1,58 @@
 import { useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import type { Direction, LayoutAlgorithm, NodeShape, EdgeLineStyle, EdgeArrowDirection } from "../types";
+import type { TranslationKey } from "../i18n/translations";
+import { useT } from "../i18n/useT";
+import { useLocaleStore } from "../store/useLocaleStore";
 import { useDiagramStore } from "../store/useDiagramStore";
 import { useAiStore } from "../store/useAiStore";
 import { THEMES, getTheme } from "../themes/themes";
 import { exportDiagramPng, exportDiagramSvg } from "../utils/exportImage";
 
-const DIRECTIONS: { value: Direction; label: string }[] = [
-  { value: "TB", label: "Сверху вниз" },
-  { value: "BT", label: "Снизу вверх" },
-  { value: "LR", label: "Слева направо" },
-  { value: "RL", label: "Справа налево" },
+const DIRECTIONS: { value: Direction; key: TranslationKey }[] = [
+  { value: "TB", key: "dirTB" },
+  { value: "BT", key: "dirBT" },
+  { value: "LR", key: "dirLR" },
+  { value: "RL", key: "dirRL" },
 ];
 
-const ALGORITHMS: { value: LayoutAlgorithm; label: string }[] = [
-  { value: "hierarchical", label: "Иерархический" },
-  { value: "adaptive", label: "Адаптивный" },
+const ALGORITHMS: { value: LayoutAlgorithm; key: TranslationKey }[] = [
+  { value: "hierarchical", key: "algoHierarchical" },
+  { value: "adaptive", key: "algoAdaptive" },
 ];
 
-const SHAPES: { value: NodeShape; label: string }[] = [
-  { value: "rect", label: "Прямоугольник" },
-  { value: "round", label: "Скруглённый" },
-  { value: "stadium", label: "Таблетка" },
-  { value: "circle", label: "Круг" },
-  { value: "diamond", label: "Ромб" },
+const SHAPES: { value: NodeShape; key: TranslationKey }[] = [
+  { value: "rect", key: "shapeRect" },
+  { value: "round", key: "shapeRound" },
+  { value: "stadium", key: "shapeStadium" },
+  { value: "circle", key: "shapeCircle" },
+  { value: "diamond", key: "shapeDiamond" },
 ];
 
-const LINE_STYLES: { value: EdgeLineStyle; label: string }[] = [
-  { value: "solid", label: "Сплошная" },
-  { value: "dashed", label: "Прерывистая" },
-  { value: "dashdot", label: "Прерывистая с точками" },
+const LINE_STYLES: { value: EdgeLineStyle; key: TranslationKey }[] = [
+  { value: "solid", key: "lineSolid" },
+  { value: "dashed", key: "lineDashed" },
+  { value: "dashdot", key: "lineDashdot" },
 ];
 
-const EDGE_DIRECTIONS: { value: EdgeArrowDirection; label: string }[] = [
-  { value: "forward", label: "Обычная →" },
-  { value: "backward", label: "Обратная ←" },
-  { value: "both", label: "Двунаправленная ↔" },
+const EDGE_DIRECTIONS: { value: EdgeArrowDirection; key: TranslationKey }[] = [
+  { value: "forward", key: "edgeDirForward" },
+  { value: "backward", key: "edgeDirBackward" },
+  { value: "both", key: "edgeDirBoth" },
 ];
+
+const THEME_LABEL_KEYS: Record<string, TranslationKey> = {
+  ocean: "themeOcean",
+  light: "themeLight",
+  forest: "themeForest",
+  sunset: "themeSunset",
+  neutral: "themeNeutral",
+};
 
 export function Toolbar() {
+  const t = useT();
+  const language = useLocaleStore((s) => s.language);
+  const setLanguage = useLocaleStore((s) => s.setLanguage);
   const model = useDiagramStore((s) => s.model);
   const text = useDiagramStore((s) => s.text);
   const algorithm = useDiagramStore((s) => s.algorithm);
@@ -75,53 +89,53 @@ export function Toolbar() {
 
   return (
     <div className="triton-toolbar">
-      <div className="triton-brand" title="Тритон">
+      <div className="triton-brand" title={t("brand")}>
         🔱
       </div>
 
-      <div className="triton-icon-control" title="Направление лайаута">
+      <div className="triton-icon-control" title={t("directionTitle")}>
         <span>⬇️</span>
         <select value={model.direction} onChange={(e) => setDirection(e.target.value as Direction)}>
           {DIRECTIONS.map((d) => (
             <option key={d.value} value={d.value}>
-              {d.label}
+              {t(d.key)}
             </option>
           ))}
         </select>
       </div>
 
-      <div className="triton-icon-control" title="Алгоритм автолайаута">
+      <div className="triton-icon-control" title={t("algorithmTitle")}>
         <span>🧩</span>
         <select value={algorithm} onChange={(e) => setAlgorithm(e.target.value as LayoutAlgorithm)}>
           {ALGORITHMS.map((a) => (
             <option key={a.value} value={a.value}>
-              {a.label}
+              {t(a.key)}
             </option>
           ))}
         </select>
       </div>
 
-      <div className="triton-icon-control" title="Тема оформления">
+      <div className="triton-icon-control" title={t("themeTitle")}>
         <span>🎨</span>
         <select value={themeId} onChange={(e) => setThemeId(e.target.value)}>
-          {THEMES.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
+          {THEMES.map((th) => (
+            <option key={th.id} value={th.id}>
+              {t(THEME_LABEL_KEYS[th.id])}
             </option>
           ))}
         </select>
       </div>
 
-      <button className="triton-icon-button" onClick={reLayout} title="Пересчитать лайаут">
+      <button className="triton-icon-button" onClick={reLayout} title={t("reLayoutTitle")}>
         🔄
       </button>
 
-      <div className="triton-icon-control" title="Форма нового узла">
+      <div className="triton-icon-control" title={t("newNodeShapeTitle")}>
         <span>▭</span>
         <select value={newNodeShape} onChange={(e) => setNewNodeShape(e.target.value as NodeShape)}>
           {SHAPES.map((s) => (
             <option key={s.value} value={s.value}>
-              {s.label}
+              {t(s.key)}
             </option>
           ))}
         </select>
@@ -129,7 +143,7 @@ export function Toolbar() {
       <button
         className="triton-icon-button"
         onClick={() => addNode(newNodeShape)}
-        title="Добавить узел"
+        title={t("addNodeTitle")}
       >
         ➕
       </button>
@@ -137,7 +151,7 @@ export function Toolbar() {
       {selectedNode && (
         <>
           <div className="triton-toolbar-divider" />
-          <div className="triton-icon-control triton-icon-control-highlight" title="Форма выбранного узла">
+          <div className="triton-icon-control triton-icon-control-highlight" title={t("selectedNodeShapeTitle")}>
             <span>🔷</span>
             <select
               value={selectedNode.shape}
@@ -145,7 +159,7 @@ export function Toolbar() {
             >
               {SHAPES.map((s) => (
                 <option key={s.value} value={s.value}>
-                  {s.label}
+                  {t(s.key)}
                 </option>
               ))}
             </select>
@@ -155,12 +169,12 @@ export function Toolbar() {
             type="text"
             value={selectedNode.color ?? ""}
             placeholder={theme.nodeBorder}
-            title="Цвет узла"
+            title={t("nodeColorTitle")}
             onChange={(e) => setNodeColor(selectedNode.id, e.target.value || undefined)}
           />
           <button
             className={`triton-icon-button ${selectedNode.pin ? "triton-icon-button-active" : ""}`}
-            title={selectedNode.pin ? "Открепить позицию" : "Закрепить позицию"}
+            title={selectedNode.pin ? t("unpinTitle") : t("pinTitle")}
             onClick={() => {
               if (selectedNode.pin) {
                 unpinNode(selectedNode.id);
@@ -183,10 +197,10 @@ export function Toolbar() {
             type="text"
             value={selectedEdge.color ?? ""}
             placeholder={theme.edgeStroke}
-            title="Цвет стрелки"
+            title={t("edgeColorTitle")}
             onChange={(e) => setEdgeColor(selectedEdge.id, e.target.value || undefined)}
           />
-          <div className="triton-icon-control triton-icon-control-highlight" title="Стиль линии">
+          <div className="triton-icon-control triton-icon-control-highlight" title={t("lineStyleTitle")}>
             <span>┈</span>
             <select
               value={selectedEdge.lineStyle ?? "solid"}
@@ -194,12 +208,12 @@ export function Toolbar() {
             >
               {LINE_STYLES.map((s) => (
                 <option key={s.value} value={s.value}>
-                  {s.label}
+                  {t(s.key)}
                 </option>
               ))}
             </select>
           </div>
-          <div className="triton-icon-control triton-icon-control-highlight" title="Направление стрелки">
+          <div className="triton-icon-control triton-icon-control-highlight" title={t("edgeDirectionTitle")}>
             <span>↔</span>
             <select
               value={selectedEdge.direction ?? "forward"}
@@ -207,7 +221,7 @@ export function Toolbar() {
             >
               {EDGE_DIRECTIONS.map((d) => (
                 <option key={d.value} value={d.value}>
-                  {d.label}
+                  {t(d.key)}
                 </option>
               ))}
             </select>
@@ -217,29 +231,36 @@ export function Toolbar() {
 
       <div className="triton-toolbar-spacer" />
 
-      <button className="triton-icon-button" onClick={handleCopy} title="Копировать код">
+      <button className="triton-icon-button" onClick={handleCopy} title={t("copyCodeTitle")}>
         {copied ? "✅" : "📋"}
       </button>
       <button
         className="triton-icon-button"
         onClick={() => exportDiagramPng(reactFlow, theme.canvasBg)}
-        title="Экспорт PNG"
+        title={t("exportPngTitle")}
       >
         🖼️
       </button>
       <button
         className="triton-icon-button"
         onClick={() => exportDiagramSvg(reactFlow, theme.canvasBg)}
-        title="Экспорт SVG"
+        title={t("exportSvgTitle")}
       >
         🧾
       </button>
       <button
         className={`triton-icon-button ${aiPanelOpen ? "triton-icon-button-active" : ""}`}
         onClick={() => setAiPanelOpen(!aiPanelOpen)}
-        title="AI-агент"
+        title={t("aiAgentTitle")}
       >
         🤖
+      </button>
+      <button
+        className="triton-icon-button"
+        onClick={() => setLanguage(language === "ru" ? "en" : "ru")}
+        title={t("languageTitle")}
+      >
+        {language === "ru" ? "RU" : "EN"}
       </button>
     </div>
   );
